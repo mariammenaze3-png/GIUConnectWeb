@@ -1,0 +1,12 @@
+@page
+@model GIUConnectWeb.Pages.Account.AccessDeniedModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Access denied";
+}
+<div class="auth-card">
+    <h1 class="h4 fw-bold text-danger"><i class="bi bi-shield-lock"></i> Access denied</h1>
+    <p>This page belongs to another role, so your account cannot open it.</p>
+    <p class="text-muted small">Use the menu on the left to reach the pages of your own role. If you think you should have access, ask a System Admin.</p>
+    <a class="btn btn-primary" href="/">Back to home</a>
+</div>

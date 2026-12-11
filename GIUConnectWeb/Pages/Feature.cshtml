@@ -1,0 +1,246 @@
+@page "/Feature/{key}"
+@model FeatureModel
+@using Microsoft.AspNetCore.Routing
+@{
+    var feature = Model.Feature;
+    ViewData["Title"] = feature.Title;
+    var visibleFields = feature.Fields.Where(f => f.Visible).ToList();
+    var actions = feature.RowActions
+        .Where(a => FeatureCatalog.Get(a.Feature) is Feature target && FeatureCatalog.CanUse(User, target))
+        .ToList();
+}
+
+<div class="page-head">
+    <div class="d-flex align-items-center gap-3">
+        <div class="page-icon"><i class="bi @feature.Icon"></i></div>
+        <div>
+            <div class="text-uppercase small text-muted fw-semibold">@feature.Component · @feature.Section</div>
+            <h1 class="h3 mb-0">@feature.Title</h1>
+        </div>
+    </div>
+    @if (!string.IsNullOrEmpty(feature.Description))
+    {
+        <p class="text-muted mt-2 mb-0">@feature.Description</p>
+    }
+</div>
+
+@if (Model.ValidationErrors.Count > 0)
+{
+    <div class="alert alert-danger shadow-sm">
+        <div class="fw-semibold mb-1"><i class="bi bi-exclamation-octagon me-1"></i> Please correct the form:</div>
+        <ul class="mb-0">
+            @foreach (var error in Model.ValidationErrors)
+            {
+                <li>@error</li>
+            }
+        </ul>
+    </div>
+}
+@if (Model.Result != null && !Model.Result.Success)
+{
+    <div class="alert alert-danger shadow-sm">
+        <div class="fw-semibold"><i class="bi bi-x-octagon me-1"></i> The action failed.</div>
+        <div class="mt-1"><strong>Reason:</strong> @Model.Result.Error</div>
+        @if (!string.IsNullOrEmpty(Model.Result.Hint))
+        {
+            <div class="mt-1"><strong>How to fix it:</strong> @Model.Result.Hint</div>
+        }
+    </div>
+}
+@if (Model.Result != null && Model.Result.Success && feature.Kind == FeatureKind.Procedure)
+{
+    <div class="alert alert-success shadow-sm">
+        <div class="fw-semibold"><i class="bi bi-check-circle me-1"></i> Done.</div>
+        @foreach (var message in Model.Result.Messages)
+        {
+            <div>@message</div>
+        }
+        @foreach (var table in Model.Result.Tables.Where(t => t.Rows.Count == 1 && t.Columns.Count == 1))
+        {
+            <div class="small text-success-emphasis">@Display.Header(table.Columns[0].ColumnName): <strong>@Display.Value(table.Rows[0][0])</strong></div>
+        }
+    </div>
+}
+
+@if (visibleFields.Count > 0 || feature.Kind == FeatureKind.Procedure)
+{
+    <div class="card shadow-sm border-0 mb-4">
+        <div class="card-body p-4">
+            <form method="post" novalidate>
+                <div class="row g-3">
+                    @foreach (var field in visibleFields)
+                    {
+                        Model.Values.TryGetValue(field.Name, out var current);
+                        var wide = field.Type == FieldType.TextArea;
+                        <div class="@(wide ? "col-12" : "col-md-6")">
+                            <label class="form-label fw-semibold" for="@field.Name">
+                                @field.Label
+                                @if (field.Required) { <span class="text-danger">*</span> }
+                            </label>
+                            @switch (field.Type)
+                            {
+                                case FieldType.Select:
+                                    var choices = Model.Options.TryGetValue(field.Name, out var list) ? list : new List<(string Value, string Text)>();
+                                    <select class="form-select" id="@field.Name" name="@field.Name" required="@field.Required">
+                                        @if (field.Lookup != null || (field.Required && !choices.Any(c => c.Value == "")))
+                                        {
+                                            <option value="">@(field.Required ? "— choose —" : "— none —")</option>
+                                        }
+                                        @foreach (var choice in choices)
+                                        {
+                                            if (choice.Value == (current ?? ""))
+                                            {
+                                                <option value="@choice.Value" selected>@choice.Text</option>
+                                            }
+                                            else
+                                            {
+                                                <option value="@choice.Value">@choice.Text</option>
+                                            }
+                                        }
+                                    </select>
+                                    if (field.Lookup != null && choices.Count == 0)
+                                    {
+                                        <div class="form-text text-warning-emphasis"><i class="bi bi-info-circle"></i> There is nothing to choose here yet.</div>
+                                    }
+                                    break;
+                                case FieldType.TextArea:
+                                    <textarea class="form-control" id="@field.Name" name="@field.Name" rows="3" placeholder="@field.Placeholder" required="@field.Required">@current</textarea>
+                                    break;
+                                default:
+                                    var inputType = field.Type switch
+                                    {
+                                        FieldType.Int => "number",
+                                        FieldType.Decimal => "number",
+                                        FieldType.Date => "date",
+                                        FieldType.Time => "time",
+                                        FieldType.DateTime => "datetime-local",
+                                        FieldType.Email => "email",
+                                        FieldType.Password => "password",
+                                        _ => "text"
+                                    };
+                                    var step = field.Type == FieldType.Decimal ? "0.01" : (field.Type == FieldType.Int ? "1" : null);
+                                    <input class="form-control" id="@field.Name" name="@field.Name" type="@inputType" step="@step"
+                                           value="@(field.Type == FieldType.Password ? "" : current)" placeholder="@field.Placeholder" required="@field.Required" />
+                                    break;
+                            }
+                            @if (!string.IsNullOrEmpty(field.Help))
+                            {
+                                <div class="form-text">@field.Help</div>
+                            }
+                        </div>
+                    }
+                </div>
+                <div class="mt-4 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi @(feature.Kind == FeatureKind.Procedure ? "bi-check2" : "bi-search") me-1"></i>
+                        @(feature.ButtonText ?? (feature.Kind == FeatureKind.Procedure ? "Submit" : "Show results"))
+                    </button>
+                    <a asp-page="/Index" class="btn btn-outline-secondary">Back to home</a>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
+@if (Model.Result != null && Model.Result.Success && feature.Kind == FeatureKind.TableFunction)
+{
+    foreach (DataTable table in Model.Result.Tables)
+    {
+        if (table.Rows.Count == 0)
+        {
+            <div class="alert alert-info shadow-sm"><i class="bi bi-info-circle me-1"></i> @(feature.EmptyMessage ?? "No records found.")</div>
+        }
+        else if (table.Rows.Count == 1 && table.Columns.Count > 10)
+        {
+
+            var row = table.Rows[0];
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-body p-4">
+                    <dl class="row mb-0 detail-list">
+                        @foreach (DataColumn column in table.Columns)
+                        {
+                            if (row[column] == DBNull.Value) { continue; }
+                            var text = Display.Value(row[column]);
+                            <dt class="col-sm-4 text-muted fw-normal">@Display.Header(column.ColumnName)</dt>
+                            <dd class="col-sm-8">
+                                @if (Display.IsStatusColumn(column.ColumnName))
+                                {
+                                    <span class="badge rounded-pill @Display.BadgeClass(text)">@text</span>
+                                }
+                                else
+                                {
+                                    @text
+                                }
+                            </dd>
+                        }
+                    </dl>
+                    @if (actions.Count > 0)
+                    {
+                        <div class="mt-3 d-flex gap-2">
+                            @foreach (var action in actions)
+                            {
+                                if (!table.Columns.Contains(action.Column)) { continue; }
+                                var link = Url.Page("/Feature", new RouteValueDictionary { ["key"] = action.Feature, [action.Field] = Display.Value(row[action.Column]), ["run"] = "1" });
+                                <a class="btn btn-sm btn-outline-primary" href="@link">@action.Label</a>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="card shadow-sm border-0 mb-4">
+                <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                    <span class="fw-semibold">Results</span>
+                    <span class="badge text-bg-light">@table.Rows.Count row(s)</span>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                @foreach (DataColumn column in table.Columns)
+                                {
+                                    <th class="text-nowrap">@Display.Header(column.ColumnName)</th>
+                                }
+                                @if (actions.Count > 0) { <th></th> }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (DataRow row in table.Rows)
+                            {
+                                <tr>
+                                    @foreach (DataColumn column in table.Columns)
+                                    {
+                                        var text = Display.Value(row[column]);
+                                        <td>
+                                            @if (Display.IsStatusColumn(column.ColumnName) && row[column] != DBNull.Value)
+                                            {
+                                                <span class="badge rounded-pill @Display.BadgeClass(text)">@text</span>
+                                            }
+                                            else
+                                            {
+                                                @text
+                                            }
+                                        </td>
+                                    }
+                                    @if (actions.Count > 0)
+                                    {
+                                        <td class="text-end text-nowrap">
+                                            @foreach (var action in actions)
+                                            {
+                                                if (!table.Columns.Contains(action.Column) || row[action.Column] == DBNull.Value) { continue; }
+                                                var link = Url.Page("/Feature", new RouteValueDictionary { ["key"] = action.Feature, [action.Field] = Display.Value(row[action.Column]), ["run"] = "1" });
+                                                <a class="btn btn-sm btn-outline-primary" href="@link">@action.Label</a>
+                                            }
+                                        </td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        }
+    }
+}

@@ -1,0 +1,38 @@
+@page
+@model GIUConnectWeb.Pages.Account.LoginModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Log in";
+}
+<div class="auth-card">
+    <h1 class="h3 fw-bold mb-1">Log in</h1>
+    <p class="text-muted">Use the email and password of your portal account.</p>
+
+    @if (!string.IsNullOrEmpty(Model.Info))
+    {
+        <div class="alert alert-success"><i class="bi bi-check-circle me-1"></i> @Model.Info</div>
+    }
+    @if (!string.IsNullOrEmpty(Model.Error))
+    {
+        <div class="alert alert-danger"><i class="bi bi-x-octagon me-1"></i> @Model.Error</div>
+    }
+
+    <form method="post" novalidate>
+        <input type="hidden" asp-for="ReturnUrl" />
+        <div class="mb-3">
+            <label class="form-label fw-semibold" asp-for="Email">Email</label>
+            <input class="form-control form-control-lg" asp-for="Email" type="email" autocomplete="username" autofocus />
+        </div>
+        <div class="mb-4">
+            <label class="form-label fw-semibold" asp-for="Password">Password</label>
+            <input class="form-control form-control-lg" asp-for="Password" type="password" autocomplete="current-password" />
+        </div>
+        <button class="btn btn-primary btn-lg w-100" type="submit"><i class="bi bi-box-arrow-in-right me-1"></i> Log in</button>
+    </form>
+
+    <hr class="my-4" />
+    <p class="mb-0 small text-muted">
+        System Admin without an account? <a asp-page="/Account/Register">Register here</a>.<br />
+        Students, academics, professors and company representatives get their account from a System Admin.
+    </p>
+</div>

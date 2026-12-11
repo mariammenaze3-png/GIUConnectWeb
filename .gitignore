@@ -1,0 +1,14 @@
+# Visual Studio / .NET build output
+.vs/
+bin/
+obj/
+*.user
+*.suo
+
+# Submission files (contain personal student data)
+*.zip
+*.pdf
+
+# Uploaded profile pictures
+GIUConnectWeb/wwwroot/uploads/*
+!GIUConnectWeb/wwwroot/uploads/.keep

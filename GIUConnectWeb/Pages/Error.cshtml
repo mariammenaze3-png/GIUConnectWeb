@@ -1,0 +1,11 @@
+@page
+@model ErrorModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Error";
+}
+<div class="auth-card">
+    <h1 class="h4 fw-bold text-danger"><i class="bi bi-bug"></i> Something went wrong</h1>
+    <p>An unexpected error happened while processing your request. Go back and try again.</p>
+    <a class="btn btn-primary" href="/">Back to home</a>
+</div>

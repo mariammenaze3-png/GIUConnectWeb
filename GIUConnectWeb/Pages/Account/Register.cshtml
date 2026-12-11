@@ -1,0 +1,55 @@
+@page
+@model GIUConnectWeb.Pages.Account.RegisterModel
+@{
+    Layout = "_AuthLayout";
+    ViewData["Title"] = "Register";
+}
+<div class="auth-card">
+    <h1 class="h3 fw-bold mb-1">Register a System Admin account</h1>
+    <p class="text-muted">Create your personal admin account. You can then add the other users.</p>
+
+    @if (Model.Errors.Count > 0)
+    {
+        <div class="alert alert-danger">
+            <div class="fw-semibold"><i class="bi bi-x-octagon me-1"></i> The account was not created:</div>
+            <ul class="mb-0">
+                @foreach (var error in Model.Errors)
+                {
+                    <li>@error</li>
+                }
+            </ul>
+        </div>
+    }
+
+    <form method="post" novalidate>
+        <div class="row g-3">
+            <div class="col-12">
+                <label class="form-label fw-semibold" asp-for="FullName">Full name <span class="text-danger">*</span></label>
+                <input class="form-control" asp-for="FullName" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold" asp-for="Email">Email <span class="text-danger">*</span></label>
+                <input class="form-control" asp-for="Email" type="email" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold" asp-for="Phone">Phone</label>
+                <input class="form-control" asp-for="Phone" />
+            </div>
+            <div class="col-12">
+                <label class="form-label fw-semibold" asp-for="JobTitle">Job title</label>
+                <input class="form-control" asp-for="JobTitle" placeholder="IT Administrator" />
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold" asp-for="Password">Password <span class="text-danger">*</span></label>
+                <input class="form-control" asp-for="Password" type="password" />
+                <div class="form-text">At least 6 characters.</div>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label fw-semibold" asp-for="ConfirmPassword">Confirm password <span class="text-danger">*</span></label>
+                <input class="form-control" asp-for="ConfirmPassword" type="password" />
+            </div>
+        </div>
+        <button class="btn btn-primary btn-lg w-100 mt-4" type="submit"><i class="bi bi-person-check me-1"></i> Create account</button>
+    </form>
+    <p class="mt-4 mb-0 small text-muted">Already registered? <a asp-page="/Account/Login">Log in</a>.</p>
+</div>
